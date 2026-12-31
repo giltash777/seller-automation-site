@@ -26,10 +26,11 @@
 ## Деплой
 
 См. `DEPLOY.md` — варианты для серверов Ивана (Linux/Caddy) и Петра (Windows Server 2019).
-Опубликованные адреса (заполнить после деплоя):
+Опубликованные адреса:
 
-- Иван: —
-- Пётр: —
+- GitHub Pages (временная, работает): https://giltash777.github.io/seller-automation-site/
+- Иван: — (ждём, запрос в second-brain/agents/obmen.md)
+- Пётр: — (ждём)
 
 ## Связи
 
