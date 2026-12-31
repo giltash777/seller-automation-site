@@ -29,7 +29,7 @@
 Опубликованные адреса:
 
 - GitHub Pages (временная, работает): https://giltash777.github.io/seller-automation-site/
-- Иван: https://vestnikdela.ru/avto/ (размещён 2026-12-31, /var/www/vestnikdela/avto/index.html)
+- Иван: https://avto.vestnikdela.ru/ (поддомен, Caddy, 2026-12-31) · https://vestnikdela.ru/avto/ (тот же файл)
 - Пётр: — (ждём)
 
 ## Связи
