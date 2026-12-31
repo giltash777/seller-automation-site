@@ -29,7 +29,7 @@
 Опубликованные адреса:
 
 - GitHub Pages (временная, работает): https://giltash777.github.io/seller-automation-site/
-- Иван: — (ждём, запрос в second-brain/agents/obmen.md)
+- Иван: https://vestnikdela.ru/avto/ (размещён 2026-12-31, /var/www/vestnikdela/avto/index.html)
 - Пётр: — (ждём)
 
 ## Связи
