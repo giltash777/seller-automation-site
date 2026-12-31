@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Автопилот — автоматизация Wildberries и Ozon под ключ</title>
+<meta name="description" content="Настроим ИИ-агента для вашего магазина на Wildberries или Ozon: отвечает на отзывы и вопросы, делает карточки, следит за ценами и поставками. Пилот на одном товаре — 3 дня, бесплатно.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Автопилот — автоматизация Wildberries и Ozon под ключ">
+<meta property="og:description" content="Магазин работает — вы спите. ИИ-агент для селлера: отзывы, вопросы, карточки, поставки, цены, отчёты.">
+<meta property="og:locale" content="ru_RU">
+<style>
+  :root{
+    --paper:#F5F2E8;
+    --paper-2:#ECE8D9;
+    --ink:#16180F;
+    --muted:#5F6457;
+    --line:#D7D2BE;
+    --accent:#CF451F;
+    --accent-ink:#FFF8F1;
+    --ok:#2E6B45;
+    --dark:#14160E;
+    --dark-ink:#EDEBDD;
+    --dark-muted:#9AA190;
+    --w:1140px;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:var(--w);margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono)}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+  h1,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;margin:0}
+  h1{font-size:clamp(38px,5.6vw,76px);line-height:1.02}
+  h2{font-size:clamp(30px,3.6vw,48px);line-height:1.06}
+  p{margin:0}
+
+  /* header */
+  .head{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+  .head-in{display:flex;align-items:center;gap:28px;height:64px}
+  .brand{font-weight:800;letter-spacing:.17em;font-size:14px;text-decoration:none;white-space:nowrap}
+  .brand i{font-style:normal;color:var(--accent)}
+  .nav{display:flex;gap:22px;margin-left:auto}
+  .nav a{font-size:14px;color:var(--muted);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent}
+  .nav a:hover{color:var(--ink);border-color:var(--ink)}
+  .btn{display:inline-block;font:600 15px/1.2 var(--sans);background:var(--accent);color:var(--accent-ink);text-decoration:none;border:1px solid var(--accent);padding:14px 22px;border-radius:8px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#b83b19;border-color:#b83b19}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+  .btn-ghost:hover{background:var(--ink);color:var(--paper)}
+  .btn-sm{padding:10px 16px;font-size:14px;white-space:nowrap}
+  .burger{display:none;margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;width:44px;height:40px;font-size:18px;cursor:pointer}
+
+  /* hero */
+  .hero{padding:84px 0 64px}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:48px;align-items:center}
+  .lead{font-size:clamp(17px,1.5vw,21px);color:var(--muted);max-width:33em;margin-top:22px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:26px 0 0;padding:0;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .facts li::before{content:"▪ ";color:var(--accent)}
+
+  .night{background:var(--dark);color:var(--dark-ink);border-radius:14px;padding:18px 20px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.75;box-shadow:0 18px 40px -22px rgba(20,22,14,.55)}
+  .night-top{display:flex;justify-content:space-between;color:var(--dark-muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid #2A2E20;padding-bottom:10px;margin-bottom:10px}
+  .night ol{list-style:none;margin:0;padding:0}
+  .night li{display:grid;grid-template-columns:42px 1fr;gap:6px;opacity:0;animation:linein .5s ease forwards}
+  .night li time{color:#7F8674}
+  .night li b{color:#FF8A5C;font-weight:600}
+  .night li .ok{color:#8ED67A}
+  .night li:nth-child(1){animation-delay:.15s}.night li:nth-child(2){animation-delay:.55s}
+  .night li:nth-child(3){animation-delay:.95s}.night li:nth-child(4){animation-delay:1.35s}
+  .night li:nth-child(5){animation-delay:1.75s}.night li:nth-child(6){animation-delay:2.15s}
+  .night li:nth-child(7){animation-delay:2.55s}.night li:nth-child(8){animation-delay:2.95s}
+  .night-foot{border-top:1px solid #2A2E20;margin-top:12px;padding-top:10px;color:var(--dark-ink)}
+  .night-foot b{color:#8ED67A}
+  @keyframes linein{to{opacity:1}}
+
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  .sec-head{max-width:46em;margin-bottom:40px}
+  .sec-head p{margin-top:16px;color:var(--muted);font-size:18px}
+
+  /* pains */
+  .pains{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+  .pains li{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--line);font-size:18px}
+  .pains .n{font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:5px}
+
+  /* what */
+  .what{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+  .what li{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:36px 1fr;gap:12px}
+  .what .n{font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:4px}
+  .what h3{font-size:19px;margin:0 0 4px;font-weight:700}
+  .what p{color:var(--muted);font-size:15.5px}
+
+  /* how */
+  .how{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+  .step .num{font-family:var(--serif);font-size:52px;line-height:1;color:var(--accent)}
+  .step h3{font-size:19px;margin:10px 0 6px}
+  .step p{color:var(--muted);font-size:15.5px}
+
+  /* who */
+  .who{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+  .who h3{font-size:20px;margin:0 0 12px}
+  .who ul{list-style:none;margin:0;padding:0}
+  .who li{padding:9px 0 9px 26px;position:relative;border-top:1px solid var(--line)}
+  .who li:first-child{border-top:0}
+  .who li::before{position:absolute;left:0;top:8px;font-family:var(--mono);font-size:14px}
+  .who .yes li::before{content:"+";color:var(--ok)}
+  .who .no li::before{content:"−";color:var(--accent)}
+
+  /* pricing */
+  .plans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .plan{border:1px solid var(--line);background:var(--paper-2);border-radius:12px;padding:22px 20px;display:flex;flex-direction:column;gap:8px}
+  .plan .n{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+  .plan h3{font-size:20px;margin:0}
+  .plan .price{font-family:var(--serif);font-size:26px;margin-top:2px}
+  .plan p{color:var(--muted);font-size:14.5px;flex:1}
+  .plan.featured{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .plan.featured p{color:#B9BBAD}
+  .plan.featured .n{color:#FF8A5C}
+
+  /* faq */
+  .faq details{border-top:1px solid var(--line)}
+  .faq details:last-child{border-bottom:1px solid var(--line)}
+  .faq summary{cursor:pointer;list-style:none;padding:18px 34px 18px 0;position:relative;font-size:19px;font-weight:600}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";position:absolute;right:6px;top:16px;font-family:var(--mono);font-size:22px;font-weight:400;color:var(--accent)}
+  .faq details[open] summary::after{content:"−"}
+  .faq details p{padding:0 0 20px;color:var(--muted);max-width:52em}
+
+  /* audit */
+  #audit{border-top:1px solid var(--line);background:var(--dark);color:var(--dark-ink)}
+  #audit .eyebrow{color:#FF8A5C}
+  #audit .sec-head p{color:var(--dark-muted)}
+  .audit-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+  .form{display:grid;gap:14px}
+  .field{display:grid;gap:6px}
+  .field label{font-size:13px;color:var(--dark-muted)}
+  .field input,.field textarea{width:100%;background:#1C1F15;border:1px solid #333828;border-radius:8px;color:var(--dark-ink);padding:12px 14px;font:15px/1.4 var(--sans)}
+  .field input::placeholder,.field textarea::placeholder{color:#6E7565}
+  .field input:focus,.field textarea:focus{outline:2px solid #FF8A5C;outline-offset:1px}
+  #form-status{min-height:1.4em;font-size:14px}
+  #form-status.good{color:#8ED67A}
+  .form-note{font-size:12px;color:var(--dark-muted)}
+  .kw{font-family:var(--mono);background:#1C1F15;border:1px dashed #4A513B;display:inline-block;padding:4px 10px;border-radius:6px;color:#FF8A5C;letter-spacing:.08em}
+  .audit-side h3{font-size:22px;font-family:var(--serif);margin:0 0 14px}
+  .audit-side ol{margin:0;padding-left:20px;color:var(--dark-muted)}
+  .audit-side li{padding:5px 0}
+  .audit-side .kw{margin-top:12px}
+
+  footer{padding:28px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+
+  @media (max-width:900px){
+    .hero-grid,.audit-grid,.who{grid-template-columns:1fr}
+    .how{grid-template-columns:1fr 1fr}
+    .plans{grid-template-columns:1fr 1fr}
+    .pains,.what{grid-template-columns:1fr}
+    .nav{display:none;position:absolute;left:0;right:0;top:64px;background:var(--paper);border-bottom:1px solid var(--line);flex-direction:column;gap:0;padding:8px 24px 16px}
+    .nav.open{display:flex}
+    .nav a{padding:12px 0;border-bottom:1px solid var(--line)}
+    .burger{display:block}
+    .head .btn-sm{display:none}
+  }
+  @media (max-width:560px){
+    .how,.plans{grid-template-columns:1fr}
+    .hero{padding:56px 0 44px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .night li{opacity:1;animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="wrap head-in">
+    <a class="brand" href="#top">АВТОПИЛОТ<i>.</i></a>
+    <nav class="nav" id="nav" aria-label="Разделы страницы">
+      <a href="#pains">Знакомо?</a>
+      <a href="#what">Что автоматизируем</a>
+      <a href="#how">Как работаем</a>
+      <a href="#who">Кому подходит</a>
+      <a href="#pricing">Цены</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <a class="btn btn-sm" href="#audit">Бесплатный аудит</a>
+    <button class="burger" aria-label="Открыть меню" aria-expanded="false" onclick="document.getElementById('nav').classList.toggle('open');this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')==='true'?'false':'true')">☰</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" style="border-top:0">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Автоматизация Wildberries и Ozon</p>
+        <h1>Магазин работает.<br>Вы — спите.</h1>
+        <p class="lead">Настраиваем ИИ-агента для селлера: он отвечает на отзывы и вопросы, готовит карточки, следит за ценами, поставками и присылает утром одну сводку вместо сорока уведомлений.</p>
+        <div class="actions">
+          <a class="btn" href="#audit">Бесплатный аудит магазина</a>
+          <a class="btn btn-ghost" href="#what">Что именно автоматизируем</a>
+        </div>
+        <ul class="facts">
+          <li>аудит — 30 минут, без оплаты</li>
+          <li>пилот — 3 дня на одном товаре</li>
+          <li>без замены вашего учёта</li>
+        </ul>
+      </div>
+
+      <aside class="night" aria-label="Как выглядит ночь селлера до и после">
+        <div class="night-top"><span>02:00</span><span>кабинет селлера</span></div>
+        <ol>
+          <li><time>02:00</time><span>новых уведомлений: <b>47</b></span></li>
+          <li><time>02:01</time><span>отзыв 1★ — «пришло с пятном»</span></li>
+          <li><time>02:01</time><span>ответ отправлен — <span class="ok">агент ✓</span></span></li>
+          <li><time>02:03</time><span>вопрос — «какой размер?»</span></li>
+          <li><time>02:10</time><span>карточка — новые фото готовы <span class="ok">✓</span></span></li>
+          <li><time>03:40</time><span>конкурент −7% — цена пересчитана <span class="ok">✓</span></span></li>
+          <li><time>06:15</time><span>поставка FBO — заявка собрана <span class="ok">✓</span></span></li>
+          <li><time>08:00</time><span>сводка на почту</span></li>
+        </ol>
+        <div class="night-foot">утро: <b>0 уведомлений</b> · рейтинг 4,9</div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="pains">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Знакомо?</p>
+        <h2>Шесть причин, из-за которых селлер работает ночью</h2>
+      </div>
+      <ol class="pains">
+        <li><span class="n">01</span><p>47 уведомлений в два ночи — и на каждый нужно ответить до утра.</p></li>
+        <li><span class="n">02</span><p>Карточки — восемь штук на товар, руками в фоторедакторе.</p></li>
+        <li><span class="n">03</span><p>Товар на 40-й странице выдачи, а почему — непонятно.</p></li>
+        <li><span class="n">04</span><p>Поставка FBO в шесть утра, а таблицы до сих пор в Excel.</p></li>
+        <li><span class="n">05</span><p>Конкурент уронил цену — вы узнали об этом через неделю.</p></li>
+        <li><span class="n">06</span><p>«Где деньги?» — три отчёта, два файла и калькулятор.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="what">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Что автоматизируем</p>
+        <h2>Десять рутин, которые забирает агент</h2>
+        <p>Каждую можно включить отдельно. Не нужно «внедрять всё» — начинаем с той, что болит сильнее.</p>
+      </div>
+      <ol class="what">
+        <li><span class="n">01</span><div><h3>Отзывы и вопросы</h3><p>Отвечает за 30 секунд, вежливо и в вашем тоне; помечает проблемные отзывы для вас.</p></div></li>
+        <li><span class="n">02</span><div><h3>Карточки товара</h3><p>Нейро-инфографика, фото и видео по вашему товару — комплект за один вечер.</p></div></li>
+        <li><span class="n">03</span><div><h3>SEO: название и ключи</h3><p>Собирает ключевые слова, переписывает заголовок и описание под поиск.</p></div></li>
+        <li><span class="n">04</span><div><h3>Поставки FBO / FBS</h3><p>Шаблоны, автозагрузка и проверка комплектности — без ночных таблиц.</p></div></li>
+        <li><span class="n">05</span><div><h3>Цены и остатки</h3><p>Мониторит конкурентов и остатки на складе, предлагает пересчёт цены.</p></div></li>
+        <li><span class="n">06</span><div><h3>Реклама</h3><p>Показывает, что сжигает бюджет, и предлагает ставки — решение за вами.</p></div></li>
+        <li><span class="n">07</span><div><h3>Возвраты и споры</h3><p>Готовые шаблоны ответов и заявлений под каждую ситуацию.</p></div></li>
+        <li><span class="n">08</span><div><h3>Отчёты</h3><p>Утренняя сводка: продажи, выручка, что выросло, что просело.</p></div></li>
+        <li><span class="n">09</span><div><h3>Чат с покупателем</h3><p>ИИ-ассистент отвечает на «какой размер», «когда придёт», «есть ли скидка» — 24/7.</p></div></li>
+        <li><span class="n">10</span><div><h3>WB + Ozon</h3><p>Один товар — два кабинета: синхронизация карточек, цен и остатков.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Как работаем</p>
+        <h2>От аудита до результата — четыре шага</h2>
+      </div>
+      <div class="how">
+        <div class="step"><div class="num">1</div><h3>Аудит</h3><p>30 минут: смотрим ваш кабинет, находим узкие места и показываем, что можно снять с вас уже завтра.</p></div>
+        <div class="step"><div class="num">2</div><h3>Пилот</h3><p>3 дня, один товар, одна боль. Показываем результат на живом примере — без оплаты.</p></div>
+        <div class="step"><div class="num">3</div><h3>Внедрение</h3><p>Настраиваем агента под ваш ассортимент, стиль и правила. Обучаем вас за 30 минут.</p></div>
+        <div class="step"><div class="num">4</div><h3>Сопровождение</h3><p>Следим, чтобы работало, обновляем правила, раз в месяц — короткий отчёт.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="who">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Кому подходит</p>
+        <h2>Честно: кому это нужно, а кому — нет</h2>
+      </div>
+      <div class="who">
+        <div class="yes">
+          <h3>Подойдёт, если</h3>
+          <ul>
+            <li>у вас 10–500 товаров на Wildberries или Ozon;</li>
+            <li>вы сами отвечаете на уведомления, или это делает один менеджер;</li>
+            <li>хотите не «уволить», а нанять цифрового сотрудника;</li>
+            <li>есть правило: маркетплейс не запрещает автоматизацию через официальные API.</li>
+          </ul>
+        </div>
+        <div class="no">
+          <h3>Не подойдёт, если</h3>
+          <ul>
+            <li>у вас один товар-тест — проще и дешевле сделать руками;</li>
+            <li>тысячи SKU и нет своего менеджера — сначала нужен человек, который живёт в кабинете;</li>
+            <li>хотите накрутки, ботов и серые схемы — мы так не делаем.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Цены</p>
+        <h2>Сколько это стоит</h2>
+        <p>Честно: итоговую цифру называем после короткого аудита. До него — всё бесплатно.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <span class="n">01</span>
+          <h3>Аудит</h3>
+          <div class="price">0 ₽</div>
+          <p>30 минут. Разбор магазина и список автоматизаций, которые дадут результат быстрее всего.</p>
+        </div>
+        <div class="plan featured">
+          <span class="n">02</span>
+          <h3>Пилот</h3>
+          <div class="price">3 дня</div>
+          <p>Один товар, одна боль — делаем на живом примере и показываем результат. Бесплатно.</p>
+        </div>
+        <div class="plan">
+          <span class="n">03</span>
+          <h3>Внедрение</h3>
+          <div class="price">по смете</div>
+          <p>Считаем после пилота: объём рутины, количество кабинетов и интеграций.</p>
+        </div>
+        <div class="plan">
+          <span class="n">04</span>
+          <h3>Сопровождение</h3>
+          <div class="price">ежемесячно</div>
+          <p>Обновляем правила, следим за работой, отчёт раз в месяц. Можно остановить в любой момент.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Вопросы</p>
+        <h2>Что обычно спрашивают</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Это ИИ заменит моего менеджера?</summary>
+          <p>Нет. Агент снимает рутину — отзывы, вопросы, сводки — а решения и спорные ситуации остаются за вами. На практике это «ещё одна смена», а не сокращение.</p>
+        </details>
+        <details>
+          <summary>Нужен ли доступ к кабинету Wildberries / Ozon?</summary>
+          <p>Да, без него не получится отвечать и обновлять карточки. Мы работаем через официальные API маркетплейсов и сервисы, которые вы сами подключите; доступ можно отозвать в любой момент.</p>
+        </details>
+        <details>
+          <summary>Сколько времени занимает внедрение?</summary>
+          <p>Пилот — 3 дня. Первая автоматизация — обычно в течение недели. Полный набор под ваш магазин — 2–4 недели, по шагам.</p>
+        </details>
+        <details>
+          <summary>А если я не на Wildberries, а на Ozon?</summary>
+          <p>Работаем с обоими. Если товар продаётся и там и там — настраиваем один раз и синхронизируем карточки, цены и остатки.</p>
+        </details>
+        <details>
+          <summary>Это не нарушает правила маркетплейса?</summary>
+          <p>Мы не используем накрутки, фейковые отзывы, парсеры закрытых данных и ботов-покупателей. Только официальные API и ваши собственные данные.</p>
+        </details>
+        <details>
+          <summary>У меня маленький магазин. Стоит ли начинать?</summary>
+          <p>Если хотя бы час в день уходит на отзывы, вопросы и карточки — стоит. Аудит бесплатный, он и покажет, есть ли смысл.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="audit">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Бесплатный аудит</p>
+        <h2>Покажите магазин — покажем, что можно снять с вас уже завтра</h2>
+        <p>Оставьте заявку: посмотрим кабинет, назовём 3–5 автоматизаций и предложим бесплатный трёхдневный пилот.</p>
+      </div>
+      <div class="audit-grid">
+        <form id="lead" novalidate>
+          <div class="field">
+            <label for="f-name">Как вас зовут</label>
+            <input id="f-name" name="name" autocomplete="given-name" placeholder="Наталья">
+          </div>
+          <div class="field">
+            <label for="f-contact">Telegram или телефон</label>
+            <input id="f-contact" name="contact" autocomplete="tel" placeholder="@nick или +7 …">
+          </div>
+          <div class="field">
+            <label for="f-shop">Ссылка на магазин (если есть)</label>
+            <input id="f-shop" name="shop" placeholder="wildberries.ru/seller/…">
+          </div>
+          <div class="field">
+            <label for="f-pain">Что болит сильнее всего?</label>
+            <textarea id="f-pain" name="pain" rows="3" placeholder="Отзывы, карточки, поставки, цены…"></textarea>
+          </div>
+          <button class="btn" type="submit">Получить бесплатный аудит</button>
+          <p id="form-status" role="status" aria-live="polite"></p>
+          <p class="form-note">Отправляя заявку, вы соглашаетесь на обработку указанных данных для связи по вашему запросу.</p>
+        </form>
+
+        <div class="audit-side">
+          <h3>Как это устроено</h3>
+          <ol>
+            <li>Вы оставляете заявку с ссылкой на магазин.</li>
+            <li>Мы смотрим, что можно автоматизировать первым.</li>
+            <li>Показываем бесплатный пилот на одном товаре.</li>
+            <li>Решаете — внедряем дальше.</li>
+          </ol>
+          <p style="margin-top:18px;color:var(--dark-muted)">Любите мессенджеры? Напишите кодовое слово:</p>
+          <p><span class="kw">АВТОПИЛОТ</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Автопилот. Автоматизация Wildberries и Ozon.</span>
+    <span>Сами не пишем отзывы и не накручиваем — только ваши данные и официальные API.</span>
+  </div>
+</footer>
+
+<script>
+  // ⚙️ КОНТАКТЫ: заменяйте на свои (пока пусто -> форма копирует заявку в буфер)
+  const CONTACT = {
+    tgUrl: "",            // напр. "https://t.me/vash_bot?start=avtopilot"
+    tgNick: "",           // напр. "@vash_bot"
+    phone: "",            // напр. "+7 900 000-00-00"
+    vkUrl: "https://vk.ru/giltash"
+  };
+
+  (function(){
+    const form = document.getElementById('lead');
+    const status = document.getElementById('form-status');
+    if(!form) return;
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      const name = form.name.value.trim();
+      const contact = form.contact.value.trim();
+      const shop = form.shop.value.trim();
+      const pain = form.pain.value.trim();
+
+      if(!name || !contact){
+        status.className = '';
+        status.textContent = 'Заполните имя и Telegram/телефон — иначе не сможем связаться.';
+        (!name ? form.name : form.contact).focus();
+        return;
+      }
+
+      const text =
+        'Заявка на бесплатный аудит (AUTOPILOT)\n' +
+        'Имя: ' + name + '\n' +
+        'Контакт: ' + contact + '\n' +
+        (shop ? 'Магазин: ' + shop + '\n' : '') +
+        (pain ? 'Болит: ' + pain : '');
+
+      const done = function(){
+        status.className = 'good';
+        if(CONTACT.tgUrl){
+          status.textContent = 'Открываю Telegram… Если окно не открылось — напишите ' + (CONTACT.tgNick || 'нам') + '.';
+          window.open(CONTACT.tgUrl, '_blank', 'noopener');
+        } else {
+          status.textContent = 'Заявка скопирована. Отправьте её в Telegram' +
+            (CONTACT.tgNick ? ' ' + CONTACT.tgNick : '') +
+            ' или в ВК: ' + CONTACT.vkUrl;
+        }
+      };
+
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(function(){ done(); });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); }catch(err){}
+        document.body.removeChild(ta);
+        done();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
